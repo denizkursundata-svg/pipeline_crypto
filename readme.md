@@ -1,32 +1,62 @@
 # 🚀 Pipeline Crypto
 
-Projet d'**extraction, de transformation et de stockage automatique des prix des cryptomonnaies** Bitcoin et Ethereum.
+Projet de **pipeline ETL en Python** permettant de récupérer automatiquement les prix du Bitcoin et de l'Ethereum depuis l'API CoinGecko, puis de les enregistrer dans une base de données SQL Server.
 
-Les données sont récupérées depuis l'API **CoinGecko**, puis enregistrées dans une base de données **SQL Server** afin de pouvoir être exploitées pour de l'analyse et de la visualisation, notamment avec **Power BI**.
+L'objectif est de construire une chaîne de traitement simple et automatisée :
 
-## 📌 Architecture du projet
+**API → Python → SQL Server → Power BI**
+
+---
+
+## 📌 Présentation du projet
+
+Cette pipeline permet de :
+
+1. 🌐 Interroger l'API CoinGecko
+2. 📥 Extraire les prix du Bitcoin et de l'Ethereum
+3. 🕐 Ajouter la date et l'heure de l'extraction
+4. 🗄️ Insérer les données dans SQL Server
+5. 📊 Préparer les données pour une analyse avec Power BI
+
+---
+
+## 🏗️ Architecture de la pipeline
 
 ```text
-CoinGecko API
-      ↓
-   extract.py
-      ↓
-Extraction des prix
-Bitcoin / Ethereum
-      ↓
-   SQL Server
-      ↓
-    Power BI
+              CoinGecko API
+                    │
+                    ▼
+          ┌──────────────────┐
+          │ extraire_donnees │
+          └────────┬─────────┘
+                   │
+                   │ Bitcoin
+                   │ Ethereum
+                   │ Date extraction
+                   ▼
+          ┌──────────────────┐
+          │ inserer_donnees  │
+          └────────┬─────────┘
+                   │
+                   ▼
+             SQL Server
+                   │
+                   ▼
+              Power BI
 ```
+
+---
 
 ## 🛠️ Technologies utilisées
 
 * 🐍 **Python**
-* 🌐 **API CoinGecko**
-* 🗄️ **SQL Server**
+* 🌐 **CoinGecko API**
+* 🗄️ **Microsoft SQL Server**
 * 🔌 **PyODBC**
 * 📊 **Power BI**
 * 🔧 **Git / GitHub**
+
+---
 
 ## 📁 Structure du projet
 
@@ -41,84 +71,161 @@ pipeline_crypto/
 
 ### `extract.py`
 
-Le script principal de la pipeline.
+Le fichier principal de la pipeline.
 
-Il réalise les étapes suivantes :
+Le code est organisé en trois parties :
 
-1. Interroge l'API CoinGecko.
-2. Récupère les prix du **Bitcoin** et de l'**Ethereum** en USD.
-3. Enregistre la date et l'heure de l'extraction.
-4. Se connecte à SQL Server avec `pyodbc`.
-5. Insère les données dans la table `prix_crypto`.
-6. Affiche un message indiquant si l'extraction et l'insertion ont réussi.
+### 1. Fonction d'extraction
 
-### `donne_crypto.json`
+La fonction `extraire_donnees()` interroge l'API CoinGecko afin de récupérer les prix actuels :
 
-Fichier JSON utilisé pour stocker les données liées aux cryptomonnaies.
+* Bitcoin → USD
+* Ethereum → USD
 
-## 🗄️ Base de données
+La date et l'heure de l'extraction sont également récupérées avec `datetime.now()`.
 
-Les données extraites sont enregistrées dans une base **SQL Server**.
+La fonction retourne ensuite les données nécessaires à l'étape suivante.
 
-La table utilisée est :
+### 2. Fonction d'insertion
 
-```sql
-prix_crypto
-```
+La fonction `inserer_donnees()` reçoit les données extraites et établit une connexion avec SQL Server grâce à `pyodbc`.
 
-avec notamment les informations suivantes :
-
-| Colonne           | Description                   |
-| ----------------- | ----------------------------- |
-| `date_extraction` | Date et heure de l'extraction |
-| `prix_bitcoin`    | Prix du Bitcoin en USD        |
-| `prix_ethereum`   | Prix de l'Ethereum en USD     |
-
-## 🔄 Fonctionnement de la pipeline
-
-### 1. Extraction
-
-Le script utilise l'API CoinGecko pour récupérer les prix actuels :
-
-```text
-Bitcoin → USD
-Ethereum → USD
-```
-
-### 2. Transformation
-
-Les données récupérées sont associées à la date et à l'heure de l'extraction afin de conserver un historique.
-
-### 3. Chargement
-
-Les données sont ensuite insérées dans SQL Server grâce à `pyodbc`.
-
-Exemple de requête utilisée :
+Les données sont ensuite insérées dans la table :
 
 ```sql
-INSERT INTO prix_crypto
-(date_extraction, prix_bitcoin, prix_ethereum)
+dbo.prix_crypto
+```
+
+avec la requête :
+
+```sql
+INSERT INTO dbo.prix_crypto
+(prix_bitcoin, prix_ethereum, date_extraction)
 VALUES (?, ?, ?)
 ```
 
-## ⚙️ Installation
+L'utilisation de paramètres `?` permet d'envoyer les valeurs séparément de la requête SQL.
+
+### 3. Fonction principale
+
+La fonction `main()` orchestre les différentes étapes :
+
+```text
+extraire_donnees()
+       ↓
+Vérification des données
+       ↓
+inserer_donnees()
+```
+
+Si l'extraction échoue et retourne `None`, l'insertion SQL n'est pas exécutée.
+
+---
+
+## 🔄 Fonctionnement
+
+### Étape 1 — Extraction
+
+Python envoie une requête à l'API CoinGecko.
+
+```text
+CoinGecko
+    ↓
+Bitcoin USD
+Ethereum USD
+```
+
+### Étape 2 — Préparation
+
+Les prix récupérés sont associés à la date et à l'heure de l'extraction.
+
+```text
+prix Bitcoin
+prix Ethereum
+date extraction
+```
+
+### Étape 3 — Chargement
+
+Les données sont envoyées vers SQL Server avec `pyodbc`.
+
+```text
+Python
+  ↓
+PyODBC
+  ↓
+SQL Server
+  ↓
+dbo.prix_crypto
+```
+
+---
+
+## 🗄️ Base de données SQL Server
+
+La table utilisée par la pipeline est :
+
+```text
+dbo.prix_crypto
+```
+
+Elle contient notamment :
+
+| Colonne           | Description                   |
+| ----------------- | ----------------------------- |
+| `prix_bitcoin`    | Prix du Bitcoin en USD        |
+| `prix_ethereum`   | Prix de l'Ethereum en USD     |
+| `date_extraction` | Date et heure de l'extraction |
+
+---
+
+## ⚙️ Configuration
+
+La connexion SQL Server utilise :
+
+```text
+ODBC Driver 17 for SQL Server
+```
+
+ainsi qu'une authentification Windows :
+
+```text
+Trusted_Connection=yes
+```
+
+Exemple de configuration :
+
+```text
+DRIVER={ODBC Driver 17 for SQL Server}
+SERVER=<VOTRE_SERVEUR>
+DATABASE=CryptoDB
+Trusted_Connection=yes
+```
+
+⚠️ Les informations propres à votre environnement ne doivent pas être exposées dans un dépôt public.
+
+Pour un projet destiné à être partagé, il est préférable d'utiliser des variables d'environnement pour les paramètres de connexion.
+
+---
+
+## 📦 Installation
 
 ### Prérequis
-
-Installer :
 
 * Python 3
 * SQL Server
 * ODBC Driver 17 for SQL Server
 * Git
 
-Puis installer la librairie Python nécessaire :
+Installer la librairie nécessaire :
 
 ```bash
 pip install pyodbc
 ```
 
-Les modules `urllib`, `json` et `datetime` utilisés par le projet font partie de la bibliothèque standard Python.
+Les modules `urllib.request`, `json` et `datetime` utilisés par Python sont disponibles dans la bibliothèque standard.
+
+---
 
 ## ▶️ Exécution
 
@@ -128,58 +235,63 @@ Depuis le dossier du projet :
 python extract.py
 ```
 
-Si l'appel à l'API fonctionne, le script affiche un message de réussite.
+Le programme :
 
-L'insertion dans SQL Server est ensuite effectuée automatiquement.
+1. appelle l'API CoinGecko ;
+2. récupère les prix ;
+3. affiche le résultat de l'extraction ;
+4. se connecte à SQL Server ;
+5. insère les données dans `dbo.prix_crypto` ;
+6. confirme la réussite de l'insertion.
 
-## 🔐 Configuration SQL Server
+En cas d'erreur, un message est affiché afin d'identifier l'étape qui a échoué.
 
-La connexion utilise une authentification Windows avec une configuration de type :
-
-```text
-DRIVER={ODBC Driver 17 for SQL Server}
-SERVER=<VOTRE_SERVEUR>
-DATABASE=CryptoDB
-Trusted_Connection=yes
-```
-
-⚠️ Les informations spécifiques à votre environnement SQL Server ne doivent pas être publiées dans un dépôt public.
-
-Il est recommandé d'utiliser des variables d'environnement ou un fichier de configuration ignoré par Git pour les informations sensibles.
+---
 
 ## 📊 Utilisation avec Power BI
 
-Une fois les données présentes dans SQL Server, elles peuvent être connectées à **Power BI** afin de créer :
+Les données stockées dans SQL Server peuvent ensuite être utilisées dans **Power BI** pour construire un tableau de bord.
+
+Exemples de visualisations :
 
 * 📈 évolution du prix du Bitcoin
 * 📈 évolution du prix de l'Ethereum
 * 📊 comparaison Bitcoin / Ethereum
 * 🕐 évolution des prix dans le temps
-* 📌 indicateurs et tableaux de bord
-
-## 🎯 Objectif du projet
-
-Ce projet permet de mettre en pratique une pipeline de données complète :
-
-**API → Python → SQL Server → Power BI**
-
-Il constitue un exemple de projet orienté **Data Engineering / Data Analytics**, avec extraction de données, stockage SQL et visualisation.
-
-## 🚀 Améliorations possibles
-
-Quelques évolutions prévues ou possibles :
-
-* [ ] Automatiser l'exécution du script
-* [ ] Ajouter d'autres cryptomonnaies
-* [ ] Ajouter une gestion plus avancée des erreurs API
-* [ ] Utiliser des variables d'environnement pour la connexion SQL
-* [ ] Ajouter des logs
-* [ ] Créer un dashboard Power BI
-* [ ] Ajouter des indicateurs de performance
-* [ ] Conteneuriser la pipeline avec Docker
+* 📌 indicateurs et KPI
 
 ---
 
-**Projet Pipeline Crypto 🚀**
-*API → Python → SQL Server → Power BI*
+## 🎯 Objectif du projet
 
+Ce projet me permet de mettre en pratique les différentes étapes d'une pipeline de données :
+
+**Extraction → Transformation → Chargement (ETL)**
+
+Il combine :
+
+**API → Python → SQL Server → Power BI**
+
+Ce projet constitue une première mise en pratique orientée **Data Engineering et Data Analytics**.
+
+---
+
+## 🚀 Améliorations possibles
+
+* [ ] Automatiser l'exécution de la pipeline
+* [ ] Ajouter d'autres cryptomonnaies
+* [ ] Ajouter des logs
+* [ ] Améliorer la gestion des erreurs API
+* [ ] Utiliser des variables d'environnement
+* [ ] Ajouter des tests unitaires
+* [ ] Créer un dashboard Power BI
+* [ ] Ajouter des indicateurs de performance
+* [ ] Conteneuriser le projet avec Docker
+
+---
+
+## 👨‍💻 Projet
+
+**Pipeline Crypto 🚀**
+
+Une pipeline de données permettant de récupérer des données réelles depuis une API, de les traiter avec Python et de les stocker dans SQL Server pour leur analyse avec Power BI.
