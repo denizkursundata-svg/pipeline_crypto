@@ -202,9 +202,6 @@ DATABASE=CryptoDB
 Trusted_Connection=yes
 ```
 
-⚠️ Les informations propres à votre environnement ne doivent pas être exposées dans un dépôt public.
-
-Pour un projet destiné à être partagé, il est préférable d'utiliser des variables d'environnement pour les paramètres de connexion.
 
 ---
 
