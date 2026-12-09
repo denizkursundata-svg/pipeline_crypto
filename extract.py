@@ -53,7 +53,7 @@ def build_connection_string() -> str:
         parts.extend([f"UID={username}", f"PWD={password}"])
     if driver.startswith("ODBC Driver 18"):
         parts.append("Encrypt=yes")
-        parts.append("TrustServerCertificate=yes")
+        parts.append("TrustServerCertificate=" + os.getenv("SQL_TRUST_SERVER_CERTIFICATE", "no"))
     return ";".join(parts) + ";"
 
 
