@@ -3,4 +3,17 @@ __pycache__/
 .venv/
 venv/
 .env
+.env.*
+!.env.example
 *.log
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+secrets/
+credentials/
+*.db
+*.sqlite
+*.sqlite3
